@@ -1,5 +1,6 @@
 
 # SecureTrack
+[![SecureTrack CI](https://github.com/adeolacrown08/securetrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adeolacrown08/securetrack/actions/workflows/ci.yml)
 
 An enterprise vulnerability and risk management platform
 designed to demonstrate secure software development, cloud
