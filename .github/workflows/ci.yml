@@ -18,11 +18,13 @@ jobs:
   quality-and-tests:
     name: Code Quality and Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,19 +33,62 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev-lock.txt
 
-      - name: Install dependencies
+      - name: Install verified dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+          python -m pip install \
+            --require-hashes \
+            -r requirements-dev-lock.txt
 
       - name: Validate dependencies
         run: python -m pip check
 
       - name: Run Ruff linting
-        run: ruff check app tests
+        run: ruff check .
 
       - name: Check code formatting
-        run: ruff format --check app tests
+        run: ruff format --check .
+
+      - name: Validate database security scripts
+        run: |
+          bash -n infrastructure/postgres/init/01-init.sh
+          bash -n tests/security/test_database_security.sh
+
+      - name: Verify Docker availability
+        run: |
+          docker version
+          docker compose version
+
+      - name: Generate isolated test credentials
+        run: python -m scripts.generate_test_env
+
+      - name: Validate credential protection
+        run: |
+          test "$(stat -c '%a' .env.test)" = "600"
+          git check-ignore -q .env.test
+          test -z "$(git ls-files -- .env.test)"
+
+      - name: Validate Docker Compose configuration
+        run: |
+          docker compose \
+            --env-file .env.test \
+            -p securetrack-test \
+            config --quiet
+
+      - name: Provision test database
+        run: |
+          docker compose \
+            --env-file .env.test \
+            -p securetrack-test \
+            up -d --wait --wait-timeout 120
+
+      - name: Verify authenticated database readiness
+        run: python -m scripts.wait_for_test_db
+
+      - name: Apply and verify database migrations
+        run: python -m scripts.migrate_test_db
+
+      - name: Run database security assessment
+        run: bash tests/security/test_database_security.sh testing
 
       - name: Run automated tests
         run: |
@@ -54,9 +99,44 @@ jobs:
             --cov-report=xml \
             --cov-fail-under=90
 
+      - name: Verify test database cleanup
+        run: |
+          asset_count=$(docker compose \
+            --env-file .env.test \
+            -p securetrack-test \
+            exec -T postgres sh -c '
+              PGPASSWORD="$POSTGRES_APP_PASSWORD" psql \
+                -X \
+                -h 127.0.0.1 \
+                -U "$POSTGRES_APP_USER" \
+                -d "$POSTGRES_DB" \
+                -w \
+                -v ON_ERROR_STOP=1 \
+                -Atc "SELECT COUNT(*) FROM securetrack.assets;"
+            ')
+
+          test "$asset_count" = "0"
+
+          echo "Test database cleanup: PASS"
+
       - name: Upload coverage report
+        if: ${{ always() && hashFiles('coverage.xml') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: coverage.xml
           retention-days: 7
+
+      - name: Remove test database resources
+        if: always()
+        run: |
+          if [ -f .env.test ]; then
+            docker compose \
+              --env-file .env.test \
+              -p securetrack-test \
+              down -v --remove-orphans
+          fi
+
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -f -- .env.test

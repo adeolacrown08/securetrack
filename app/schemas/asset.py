@@ -43,5 +43,7 @@ class AssetCreate(BaseModel):
 
 
 class AssetResponse(AssetCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     created_at: datetime
