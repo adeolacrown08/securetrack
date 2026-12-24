@@ -456,8 +456,69 @@ gate rather than relying solely on configuration review.
 The expanded PostgreSQL workflow retains the same
 required job name.
 
-Remote execution of the expanded workflow remains
-pending verification.
+Remote execution of the expanded workflow has been successfully
+verified through GitHub Actions.
+
+### Remote Execution Evidence
+
+| Attribute | Result |
+|---|---|
+| Workflow | SecureTrack CI |
+| Workflow run | #6 |
+| Pull request | #3 |
+| Validated commit | edc677c |
+| Execution environment | GitHub hosted Linux runner |
+| Python version | 3.12.16 |
+| Configured workflow stages | 20/20 passed |
+| Job duration | 35 seconds |
+| Automated regression tests | 92 passed |
+| Standalone database security checks | 22 passed |
+| Application statement coverage | 100% |
+| Application branch coverage | 100% |
+| Coverage report upload | Passed |
+| Test database cleanup verification | Passed |
+| Resource and credential cleanup stages | Passed |
+
+The remote execution reproduced the verified local baseline
+without regression.
+
+### Outstanding Technical Debt
+
+#### ST-TECH-001: GitHub Actions Runtime Deprecation
+
+GitHub Actions reported that the following actions target
+Node.js 20 and are being forced to execute using Node.js 24:
+
+- actions/checkout@v4
+- actions/setup-python@v5
+- actions/upload-artifact@v4
+
+Status: Open, nonblocking.
+
+Planned remediation:
+
+- Evaluate supported action releases.
+- Upgrade to supported runtime versions.
+- Pin approved action versions to full commit SHAs.
+- Repeat remote CI compatibility validation.
+
+#### ST-TECH-002: Starlette TestClient Deprecation
+
+The automated regression suite reports a deprecation warning
+concerning HTTPX usage with Starlette TestClient.
+
+Status: Open, nonblocking.
+
+Planned remediation:
+
+- Assess supported testing dependencies.
+- Validate compatibility before changing dependency versions.
+- Regenerate dependency lock files.
+- Execute the complete regression suite.
+
+Neither warning prevented successful pipeline execution.
+These items represent technical debt rather than confirmed
+security vulnerabilities.
 
 ## 12. Coverage Artifacts and Resource Cleanup
 
@@ -673,7 +734,9 @@ Future DevSecOps improvements include:
 - Runtime monitoring and security validation.
 
 The expanded PostgreSQL workflow has passed local
-rehearsal but has not yet been verified on a remote
+The expanded PostgreSQL CI workflow has been successfully
+validated through local rehearsal and remote GitHub Actions
+execution.
 GitHub Actions runner.
 
 ## 16. Related Documentation

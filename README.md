@@ -35,7 +35,7 @@ automated testing, and infrastructure provisioning.
 | Local CI rehearsal | Passed |
 | Infrastructure restoration | Passed |
 | Initial remote CI and merge gate | Verified |
-| Expanded PostgreSQL remote CI | Pending verification |
+| Expanded PostgreSQL remote CI | Passed (workflow run #6) |
 
 Coverage applies to the application directory. The standalone security
 assessment and regression suite contain overlapping security checks.
@@ -482,8 +482,14 @@ processes within the repository.
 The rehearsal currently expects the validated local WSL Docker context
 and Unix socket endpoint.
 
-The complete local rehearsal passed. Remote execution of the expanded
-PostgreSQL CI workflow remains pending verification.
+The complete local rehearsal and expanded remote PostgreSQL CI
+workflow passed successfully.
+
+GitHub Actions workflow run #6 validated commit edc677c in
+pull request #3. All 20 configured workflow stages completed
+successfully in 35 seconds, including 92 regression tests,
+22 database security checks, and 100% application statement
+and branch coverage.
 
 ## Engineering Documentation
 
@@ -510,7 +516,7 @@ PostgreSQL CI workflow remains pending verification.
 - [x] Database integrity and authorization testing
 - [x] Transaction management and sanitized exception handling
 - [x] Isolated testing infrastructure and local CI rehearsal
-- [ ] Expanded remote CI verification
+- [x] Expanded remote CI verification
 - [ ] Application authentication and authorization
 - [ ] Application role-based access control
 - [ ] Security audit logging
@@ -555,6 +561,8 @@ Outstanding security and operational requirements include:
 - Container image digest pinning and GitHub Actions commit SHA pinning.
 - Production security audit logging and monitoring.
 - Resolution of the Starlette TestClient dependency deprecation warning.
+- GitHub Actions Node.js 20 runtime deprecation affecting
+  checkout, setup-python, and upload-artifact actions.
 
 Environment variables may be accessible to privileged Docker users.
 Infrastructure validation reduces but does not eliminate race conditions.

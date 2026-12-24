@@ -499,7 +499,26 @@ A controlled failing test previously demonstrated that
 failed CI execution prevents pull request merging.
 
 The expanded PostgreSQL workflow has passed local
-rehearsal but remains pending remote verification.
+The expanded CI workflow has been validated through both local
+rehearsal and remote GitHub Actions execution.
+
+Workflow run #6 reproduced the local testing baseline:
+
+| Metric | Remote result |
+|---|---:|
+| Automated regression tests | 92 passed |
+| Standalone database security checks | 22 passed |
+| Covered application statements | 201/201 |
+| Covered application branches | 6/6 |
+| Statement coverage | 100% |
+| Branch coverage | 100% |
+| Required coverage threshold | 90% |
+| Regression test duration | 1.93 seconds |
+| Total CI job duration | 35 seconds |
+
+The remote execution reproduced the previously identified
+Starlette TestClient dependency deprecation warning without
+affecting test execution or coverage enforcement.
 
 ## 13. Testing Limitations and Future Improvements
 
