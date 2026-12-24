@@ -1,26 +1,52 @@
-from datetime import UTC, datetime
-from uuid import UUID, uuid4
+from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.asset import Asset
 from app.schemas.asset import AssetCreate, AssetResponse
 
-_assets: dict[UUID, AssetResponse] = {}
+
+def create_asset(
+    db: Session,
+    asset: AssetCreate,
+) -> AssetResponse:
+    database_asset = Asset(**asset.model_dump())
+
+    try:
+        db.add(database_asset)
+        db.flush()
+        db.refresh(database_asset)
+
+        response = AssetResponse.model_validate(database_asset)
+
+        db.commit()
+
+        return response
+
+    except Exception:
+        db.rollback()
+        raise
 
 
-def create_asset(asset: AssetCreate) -> AssetResponse:
-    new_asset = AssetResponse(
-        id=uuid4(),
-        created_at=datetime.now(UTC),
-        **asset.model_dump(),
+def list_assets(db: Session) -> list[AssetResponse]:
+    statement = select(Asset).order_by(
+        Asset.created_at,
+        Asset.id,
     )
 
-    _assets[new_asset.id] = new_asset
+    assets = db.scalars(statement).all()
 
-    return new_asset
-
-
-def list_assets() -> list[AssetResponse]:
-    return list(_assets.values())
+    return [AssetResponse.model_validate(asset) for asset in assets]
 
 
-def get_asset(asset_id: UUID) -> AssetResponse | None:
-    return _assets.get(asset_id)
+def get_asset(
+    db: Session,
+    asset_id: UUID,
+) -> AssetResponse | None:
+    asset = db.get(Asset, asset_id)
+
+    if asset is None:
+        return None
+
+    return AssetResponse.model_validate(asset)

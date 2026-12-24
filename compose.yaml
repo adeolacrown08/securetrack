@@ -1,0 +1,52 @@
+name: securetrack
+
+services:
+  postgres:
+    image: postgres:17-alpine
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Database name required}
+      POSTGRES_USER: ${POSTGRES_USER:?Database administrator required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+
+      POSTGRES_MIGRATION_USER: ${POSTGRES_MIGRATION_USER:?Migration user required}
+      POSTGRES_MIGRATION_PASSWORD: ${POSTGRES_MIGRATION_PASSWORD:?Migration password required}
+
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?Application user required}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Application password required}
+
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --data-checksums"
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+
+    networks:
+      - backend
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 512m
+    cpus: 1.0
+
+volumes:
+  postgres_data:
+
+networks:
+  backend:
+    driver: bridge
